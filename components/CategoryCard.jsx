@@ -10,14 +10,37 @@ export default function CategoryCard({ category }) {
   return (
     <Link
       href={`/category/${category.slug}`}
-      className="group rounded-3xl border border-border bg-white p-5 shadow-[0_12px_30px_rgba(15,23,42,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(15,23,42,0.10)]"
+      className="group relative block overflow-hidden rounded-2xl border border-border/90 bg-surface-2 shadow-[0_8px_32px_-14px_rgba(13,43,30,0.12)] ring-1 ring-forest/[0.04] transition duration-200 ease-out hover:scale-[1.01] hover:border-border-hover hover:shadow-[0_22px_48px_-18px_rgba(13,43,30,0.18)] hover:ring-mint/15 dark:border-border dark:bg-surface-2 dark:ring-white/[0.06]"
     >
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface">
-        <Image src={imageSrc} alt={category.name} fill sizes="300px" className="object-cover" />
+      <div className="relative h-36 w-full overflow-hidden rounded-t-xl bg-mint-soft dark:bg-forest/25">
+        <Image
+          src={imageSrc}
+          alt={category.name}
+          fill
+          sizes="(max-width:768px) 100vw, 400px"
+          quality={80}
+          loading="lazy"
+          className="object-cover transition duration-500 ease-out group-hover:scale-[1.07]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest/50 via-forest/10 to-transparent opacity-80 transition duration-300 group-hover:opacity-95"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-0 mix-blend-overlay transition duration-300 group-hover:opacity-100"
+          style={{
+            background:
+              "radial-gradient(ellipse 80% 60% at 80% 20%, rgba(74,210,149,0.25), transparent 55%)",
+          }}
+        />
       </div>
-      <div className="mt-3 text-base font-semibold text-slate-900 group-hover:text-brand">{category.name}</div>
-      <div className="mt-1 text-sm text-slate-600">{category.description}</div>
+      <div className="relative p-4">
+        <div className="text-[14px] font-bold text-forest dark:text-slate-100">{category.name}</div>
+        <div className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-text-muted dark:text-slate-400">
+          {category.description}
+        </div>
+      </div>
     </Link>
   );
 }
-

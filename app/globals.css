@@ -1,29 +1,259 @@
 @import "tailwindcss";
 
+/*
+ * Theme primitives — Tailwind utilities read var(--color-*) → var(--tp-*).
+ * Dark mode swaps values on html.dark so bg-surface-2, text-forest, etc. all update.
+ */
 :root {
-  --surface: #f7fbff;
-  --surface-2: #ffffff;
-  --text: #0f172a;
-  --muted: #475569;
-  --border: rgba(15, 23, 42, 0.10);
-  --brand: #6d28d9; /* purple */
-  --brand-2: #2563eb; /* blue */
-  --brand-soft: rgba(109, 40, 217, 0.10);
+  --tp-forest: #0d2b1e;
+  --tp-forest-mid: #1a4d35;
+  --tp-forest-btn: #1a6b4a;
+  --tp-mint: #4ad295;
+  --tp-mint-soft: #eef5f1;
+  --tp-page-bg: #eef4f0;
+  --tp-surface: #eef4f0;
+  --tp-surface-2: #ffffff;
+  --tp-text: #0d2b1e;
+  --tp-muted: #7a9a8a;
+  --tp-border: #e2ebe6;
+  --tp-border-hover: #9fcfb8;
+  --tp-text-primary: #0d2b1e;
+  --tp-text-muted: #7a9a8a;
+  --tp-text-faint: #9bb5a7;
+  --tp-brand: #1a6b4a;
+  --tp-brand-2: #1a6b4a;
+  --tp-brand-soft: rgba(26, 107, 74, 0.12);
+  --tp-input-bg: #f5f8f6;
+  --tp-input-border: #d4e4da;
+  --tp-ghost-border: #c8ddd3;
+}
+
+html.dark {
+  color-scheme: dark;
+  /* Soft charcoal (not OLED black) + clear text / surface steps */
+  --tp-forest: #f1f3f8;
+  --tp-forest-mid: #d8dce8;
+  --tp-forest-btn: #7eb8ff;
+  --tp-mint: #9dc6ff;
+  --tp-mint-soft: rgba(157, 198, 255, 0.18);
+  --tp-page-bg: #1a1b22;
+  --tp-surface: #22242d;
+  --tp-surface-2: #2c2f3a;
+  --tp-text: #eceef4;
+  --tp-muted: #a0a7b8;
+  --tp-border: rgba(255, 255, 255, 0.1);
+  --tp-border-hover: rgba(255, 255, 255, 0.18);
+  --tp-text-primary: #eceef4;
+  --tp-text-muted: #a0a7b8;
+  --tp-text-faint: #7c8498;
+  --tp-brand: #7eb8ff;
+  --tp-brand-2: #9dc6ff;
+  --tp-brand-soft: rgba(126, 184, 255, 0.2);
+  --tp-input-bg: #262933;
+  --tp-input-border: #383c4a;
+  --tp-ghost-border: #3e4452;
 }
 
 @theme inline {
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-text: var(--text);
-  --color-muted: var(--muted);
-  --color-border: var(--border);
-  --color-brand: var(--brand);
-  --color-brand-2: var(--brand-2);
-  --color-brand-soft: var(--brand-soft);
+  --color-forest: var(--tp-forest);
+  --color-forest-mid: var(--tp-forest-mid);
+  --color-forest-btn: var(--tp-forest-btn);
+  --color-mint: var(--tp-mint);
+  --color-mint-soft: var(--tp-mint-soft);
+  --color-page-bg: var(--tp-page-bg);
+  --color-surface: var(--tp-surface);
+  --color-surface-2: var(--tp-surface-2);
+  --color-text: var(--tp-text);
+  --color-muted: var(--tp-muted);
+  --color-border: var(--tp-border);
+  --color-border-hover: var(--tp-border-hover);
+  --color-text-primary: var(--tp-text-primary);
+  --color-text-muted: var(--tp-text-muted);
+  --color-text-faint: var(--tp-text-faint);
+  --color-brand: var(--tp-brand);
+  --color-brand-2: var(--tp-brand-2);
+  --color-brand-soft: var(--tp-brand-soft);
+  --color-input-bg: var(--tp-input-bg);
+  --color-input-border: var(--tp-input-border);
+  --color-ghost-border: var(--tp-ghost-border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  background-color: var(--color-page-bg);
+  background-image:
+    radial-gradient(ellipse 120% 80% at 50% -30%, rgba(74, 210, 149, 0.14), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(26, 107, 74, 0.09), transparent 50%),
+    radial-gradient(ellipse 55% 45% at 0% 40%, rgba(26, 77, 53, 0.07), transparent 45%),
+    repeating-linear-gradient(
+      -12deg,
+      transparent,
+      transparent 56px,
+      rgba(255, 255, 255, 0.35) 56px,
+      rgba(255, 255, 255, 0.35) 57px
+    );
+  background-size: auto, auto, auto, 120px 120px;
+  transition:
+    background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark body {
+  background-color: var(--color-page-bg);
+  background-image:
+    radial-gradient(ellipse 120% 85% at 50% -30%, rgba(126, 184, 255, 0.09), transparent 55%),
+    radial-gradient(ellipse 70% 55% at 100% 0%, rgba(167, 139, 250, 0.06), transparent 50%),
+    radial-gradient(ellipse 80% 60% at 0% 100%, rgba(56, 189, 248, 0.05), transparent 45%);
+  background-size: auto, auto, auto;
+}
+
+/* Subtle lift for elevated surfaces (cards, panels) */
+.pharma-surface-deep {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.65) inset,
+    0 4px 24px -6px rgba(13, 43, 30, 0.1),
+    0 12px 48px -16px rgba(13, 43, 30, 0.08);
+}
+
+.dark .pharma-surface-deep {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.035) inset,
+    0 10px 40px -10px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+a,
+button,
+input,
+select {
+  transition:
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pharma-fade-up {
+  animation: fadeUp 0.35s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes home-section-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-section-animate {
+  animation: home-section-in 0.55s ease forwards;
+  opacity: 0;
+}
+
+@keyframes hero-eyebrow-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.hero-eyebrow-dot {
+  animation: hero-eyebrow-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  body {
+    transition: none;
+    background-image:
+      radial-gradient(ellipse 120% 80% at 50% -30%, rgba(74, 210, 149, 0.12), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 100% 0%, rgba(26, 107, 74, 0.08), transparent 50%);
+    background-size: auto, auto;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(ellipse 110% 70% at 50% -35%, rgba(109, 158, 255, 0.06), transparent 58%),
+      radial-gradient(ellipse 65% 50% at 100% 5%, rgba(129, 140, 248, 0.04), transparent 52%);
+  }
+
+  .home-section-animate {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-eyebrow-dot {
+    animation: none;
+    opacity: 1;
+  }
 }

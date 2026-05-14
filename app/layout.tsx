@@ -6,6 +6,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { SearchProvider } from "./search/SearchProvider";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { ThemeProvider } from "../components/ThemeProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,13 +34,15 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-surface text-slate-900">
+      <body className="flex min-h-full flex-col bg-page-bg font-sans text-text-primary antialiased dark:bg-surface dark:text-slate-100">
         <AuthProvider>
           <SearchProvider>
             <CartProvider>
-              <Navbar />
-              {children}
-              <Footer />
+              <ThemeProvider>
+                <Navbar />
+                {children}
+                <Footer />
+              </ThemeProvider>
             </CartProvider>
           </SearchProvider>
         </AuthProvider>

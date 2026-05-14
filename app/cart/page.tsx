@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useCart } from "./CartProvider";
 import { getProductById } from "../lib/products";
+import { useAuth } from "../auth/AuthProvider";
 
 export default function CartPage() {
   const { lines, subtotal, setQty, remove, clear } = useCart();
+  const { user } = useAuth();
 
   const detailed = useMemo(() => {
     return lines
@@ -16,7 +18,13 @@ export default function CartPage() {
         return p ? { line: l, product: p } : null;
       })
       .filter(Boolean) as Array<{
-      line: { productId: string; quantity: number };
+      line: {
+        id: string;
+        productId: string;
+        quantity: number;
+        packagingLabel: string;
+        unitPrice: number;
+      };
       product: NonNullable<ReturnType<typeof getProductById>>;
     }>;
   }, [lines]);
@@ -67,7 +75,7 @@ export default function CartPage() {
             <div className="space-y-4">
               {detailed.map(({ line, product }) => (
                 <div
-                  key={product.id}
+                  key={line.id}
                   className="flex flex-col gap-4 rounded-2xl border border-border p-4 sm:flex-row sm:items-center"
                 >
                   <Link
@@ -88,19 +96,19 @@ export default function CartPage() {
                         {product.name}
                       </div>
                       <div className="mt-1 text-xs text-slate-600">
-                        {product.category}
+                        {product.category} • {line.packagingLabel}
                       </div>
                     </div>
                   </Link>
 
                   <div className="flex flex-1 items-center justify-between gap-3 sm:justify-end">
                     <div className="text-sm font-semibold text-slate-900">
-                      ₱{product.price.toFixed(0)}
+                      ₱{line.unitPrice.toFixed(0)}
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setQty(product.id, Math.max(0, line.quantity - 1))}
+                        onClick={() => setQty(line.id, Math.max(0, line.quantity - 1))}
                         className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-white text-slate-900 shadow-sm hover:bg-slate-50"
                         aria-label="Decrease quantity"
                       >
@@ -112,14 +120,14 @@ export default function CartPage() {
                         onChange={(e) => {
                           const n = Number(e.target.value);
                           if (!Number.isFinite(n)) return;
-                          setQty(product.id, n);
+                          setQty(line.id, n);
                         }}
                         className="h-10 w-14 rounded-xl border border-border bg-white text-center text-sm font-semibold text-slate-900 shadow-sm outline-none focus:border-brand/40 focus:shadow-[0_0_0_4px_rgba(109,40,217,0.10)]"
                         aria-label="Quantity"
                       />
                       <button
                         type="button"
-                        onClick={() => setQty(product.id, line.quantity + 1)}
+                        onClick={() => setQty(line.id, line.quantity + 1)}
                         className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-white text-slate-900 shadow-sm hover:bg-slate-50"
                         aria-label="Increase quantity"
                       >
@@ -128,7 +136,7 @@ export default function CartPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => remove(product.id)}
+                      onClick={() => remove(line.id)}
                       className="rounded-xl border border-border bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50"
                     >
                       Remove
@@ -161,7 +169,7 @@ export default function CartPage() {
           </div>
 
           <Link
-            href="/checkout"
+            href={user ? "/checkout" : "/register"}
             className={[
               "mt-5 inline-flex h-11 w-full items-center justify-center rounded-2xl px-5 text-sm font-semibold shadow-sm focus:outline-none focus:ring-4",
               detailed.length === 0
@@ -169,11 +177,13 @@ export default function CartPage() {
                 : "bg-brand text-white hover:bg-[#5b21b6] focus:ring-[rgba(109,40,217,0.20)]",
             ].join(" ")}
           >
-            Proceed to checkout
+            {user ? "Proceed to checkout" : "Create account to checkout"}
           </Link>
 
           <div className="mt-4 text-xs leading-6 text-slate-600">
-            Taxes and shipping are simplified for this demo.
+            {user
+              ? "Taxes and shipping are simplified for this demo."
+              : "Please create an account or login before placing orders."}
           </div>
         </aside>
       </div>

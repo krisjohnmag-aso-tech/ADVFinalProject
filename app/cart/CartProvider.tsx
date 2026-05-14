@@ -1,24 +1,51 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import type { Product } from "../lib/products";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "../auth/AuthProvider";
+import type { Product, ProductPackagingOption } from "../lib/products";
 import { getProductById } from "../lib/products";
 
-export type CartLine = { productId: string; quantity: number };
+export type CartLine = {
+  id: string;
+  productId: string;
+  quantity: number;
+  packagingId: string;
+  packagingLabel: string;
+  unitCount: number;
+  unitPrice: number;
+};
+
+export type CartPeekPanel = "cart" | "buy-now";
 
 type CartContextValue = {
   lines: CartLine[];
-  add: (product: Product, qty?: number) => void;
-  remove: (productId: string) => void;
-  setQty: (productId: string, qty: number) => void;
+  add: (product: Product, qty?: number, packaging?: ProductPackagingOption) => void;
+  remove: (lineId: string) => void;
+  setQty: (lineId: string, qty: number) => void;
   clear: () => void;
   count: number;
   subtotal: number;
+  peekOpen: boolean;
+  peekPanel: CartPeekPanel;
+  buyNowProductId: string | null;
+  openCartPeek: () => void;
+  openBuyNowPeek: (productId: string) => void;
+  peekShowCart: () => void;
+  closeCartPeek: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-const STORAGE_KEY = "pharmalink_cart_v1";
+/** Legacy single-cart key (pre–per-account carts). Migrated into guest once. */
+const LEGACY_CART_KEY = "pharmalink_cart_v1";
+
+function guestCartStorageKey() {
+  return "pharmalink_cart_guest";
+}
+
+function userCartStorageKey(uid: string) {
+  return `pharmalink_cart_user_${uid}`;
+}
 
 function safeParseLines(raw: string | null): CartLine[] {
   if (!raw) return [];
@@ -27,12 +54,52 @@ function safeParseLines(raw: string | null): CartLine[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .map((x) => {
-        const obj = x as { productId?: unknown; quantity?: unknown };
+        const obj = x as {
+          id?: unknown;
+          productId?: unknown;
+          quantity?: unknown;
+          packagingId?: unknown;
+          packagingLabel?: unknown;
+          unitCount?: unknown;
+          unitPrice?: unknown;
+        };
         if (typeof obj.productId !== "string") return null;
         const q = typeof obj.quantity === "number" ? obj.quantity : 0;
         const quantity = Number.isFinite(q) ? Math.max(0, Math.floor(q)) : 0;
         if (quantity <= 0) return null;
-        return { productId: obj.productId, quantity };
+        const p = getProductById(obj.productId);
+        const fallbackPackaging = p?.packagingOptions[0] ?? {
+          id: "piece",
+          label: "1 piece",
+          unitCount: 1,
+          price: p?.price ?? 0,
+        };
+        const packagingId =
+          typeof obj.packagingId === "string" && obj.packagingId.trim()
+            ? obj.packagingId
+            : fallbackPackaging.id;
+        const id =
+          typeof obj.id === "string" && obj.id.trim()
+            ? obj.id
+            : `${obj.productId}:${packagingId}`;
+        return {
+          id,
+          productId: obj.productId,
+          quantity,
+          packagingId,
+          packagingLabel:
+            typeof obj.packagingLabel === "string" && obj.packagingLabel.trim()
+              ? obj.packagingLabel
+              : fallbackPackaging.label,
+          unitCount:
+            typeof obj.unitCount === "number" && Number.isFinite(obj.unitCount) && obj.unitCount > 0
+              ? Math.floor(obj.unitCount)
+              : fallbackPackaging.unitCount,
+          unitPrice:
+            typeof obj.unitPrice === "number" && Number.isFinite(obj.unitPrice) && obj.unitPrice >= 0
+              ? obj.unitPrice
+              : fallbackPackaging.price,
+        };
       })
       .filter(Boolean) as CartLine[];
   } catch {
@@ -40,44 +107,128 @@ function safeParseLines(raw: string | null): CartLine[] {
   }
 }
 
+function readGuestCartFromStorage(): CartLine[] {
+  if (typeof window === "undefined") return [];
+  const guestRaw = window.localStorage.getItem(guestCartStorageKey());
+  if (guestRaw) return safeParseLines(guestRaw);
+  const legacy = window.localStorage.getItem(LEGACY_CART_KEY);
+  if (!legacy) return [];
+  const migrated = safeParseLines(legacy);
+  if (migrated.length === 0) return [];
+  window.localStorage.setItem(guestCartStorageKey(), JSON.stringify(migrated));
+  window.localStorage.removeItem(LEGACY_CART_KEY);
+  return migrated;
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [lines, setLines] = useState<CartLine[]>(() => {
-    if (typeof window === "undefined") return [];
-    return safeParseLines(window.localStorage.getItem(STORAGE_KEY));
-  });
+  const { user, authReady } = useAuth();
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [hasHydrated, setHasHydrated] = useState(false);
+  const [peekOpen, setPeekOpen] = useState(false);
+  const [peekPanel, setPeekPanel] = useState<CartPeekPanel>("cart");
+  const [buyNowProductId, setBuyNowProductId] = useState<string | null>(null);
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  const openCartPeek = useCallback(() => {
+    setPeekPanel("cart");
+    setBuyNowProductId(null);
+    setPeekOpen(true);
+  }, []);
+
+  const openBuyNowPeek = useCallback((productId: string) => {
+    setBuyNowProductId(productId);
+    setPeekPanel("buy-now");
+    setPeekOpen(true);
+  }, []);
+
+  const peekShowCart = useCallback(() => {
+    setPeekPanel("cart");
+    setBuyNowProductId(null);
+  }, []);
+
+  const closeCartPeek = useCallback(() => {
+    setPeekOpen(false);
+    setBuyNowProductId(null);
+    setPeekPanel("cart");
+  }, []);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
-  }, [lines]);
+    if (!authReady) return;
+
+    const uid = user?.id ?? null;
+    const prev = prevUserIdRef.current;
+    const wasLoggedIn = typeof prev === "string" && prev.length > 0;
+
+    if (wasLoggedIn && !uid) {
+      setLines([]);
+      window.localStorage.setItem(guestCartStorageKey(), JSON.stringify([]));
+      prevUserIdRef.current = null;
+      setHasHydrated(true);
+      return;
+    }
+
+    prevUserIdRef.current = uid;
+
+    if (uid) {
+      setLines(safeParseLines(window.localStorage.getItem(userCartStorageKey(uid))));
+    } else {
+      setLines(readGuestCartFromStorage());
+    }
+    setHasHydrated(true);
+  }, [authReady, user?.id]);
+
+  useEffect(() => {
+    if (!hasHydrated || !authReady) return;
+    if (user) {
+      window.localStorage.setItem(userCartStorageKey(user.id), JSON.stringify(lines));
+    } else {
+      window.localStorage.setItem(guestCartStorageKey(), JSON.stringify(lines));
+    }
+  }, [hasHydrated, authReady, user?.id, lines, user]);
 
   const value = useMemo<CartContextValue>(() => {
     const count = lines.reduce((sum, l) => sum + l.quantity, 0);
     const subtotal = lines.reduce((sum, l) => {
-      const p = getProductById(l.productId);
-      return sum + (p ? p.price * l.quantity : 0);
+      return sum + l.unitPrice * l.quantity;
     }, 0);
 
     return {
       lines,
-      add: (product, qty = 1) => {
+      add: (product, qty = 1, packaging) => {
         const addQty = Math.max(1, Math.floor(qty));
+        const selected = packaging ?? product.packagingOptions[0];
+        if (!selected) return;
+        const lineId = `${product.id}:${selected.id}`;
         setLines((prev) => {
-          const idx = prev.findIndex((l) => l.productId === product.id);
-          if (idx === -1) return [...prev, { productId: product.id, quantity: addQty }];
+          const idx = prev.findIndex((l) => l.id === lineId);
+          if (idx === -1) {
+            return [
+              ...prev,
+              {
+                id: lineId,
+                productId: product.id,
+                quantity: addQty,
+                packagingId: selected.id,
+                packagingLabel: selected.label,
+                unitCount: selected.unitCount,
+                unitPrice: selected.price,
+              },
+            ];
+          }
           const next = [...prev];
           next[idx] = { ...next[idx], quantity: next[idx].quantity + addQty };
           return next;
         });
       },
-      remove: (productId) => {
-        setLines((prev) => prev.filter((l) => l.productId !== productId));
+      remove: (lineId) => {
+        setLines((prev) => prev.filter((l) => l.id !== lineId));
       },
-      setQty: (productId, qty) => {
+      setQty: (lineId, qty) => {
         const q = Math.max(0, Math.floor(qty));
         setLines((prev) => {
-          if (q === 0) return prev.filter((l) => l.productId !== productId);
-          const idx = prev.findIndex((l) => l.productId === productId);
-          if (idx === -1) return [...prev, { productId, quantity: q }];
+          if (q === 0) return prev.filter((l) => l.id !== lineId);
+          const idx = prev.findIndex((l) => l.id === lineId);
+          if (idx === -1) return prev;
           const next = [...prev];
           next[idx] = { ...next[idx], quantity: q };
           return next;
@@ -86,8 +237,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clear: () => setLines([]),
       count,
       subtotal,
+      peekOpen,
+      peekPanel,
+      buyNowProductId,
+      openCartPeek,
+      openBuyNowPeek,
+      peekShowCart,
+      closeCartPeek,
     };
-  }, [lines]);
+  }, [lines, peekOpen, peekPanel, buyNowProductId, openCartPeek, openBuyNowPeek, peekShowCart, closeCartPeek]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

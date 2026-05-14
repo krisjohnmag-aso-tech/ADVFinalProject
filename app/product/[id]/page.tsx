@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AddToCartButton } from "../../products/components/AddToCartButton";
+import { ProductDetailActions } from "../../products/components/ProductDetailActions";
 import { getProductById } from "../../lib/products";
 
 export default async function ProductDetailPage({
@@ -67,11 +67,11 @@ export default async function ProductDetailPage({
             storefront.
           </p>
 
-          <div className="mt-5 flex items-center justify-between gap-4">
+          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="text-2xl font-semibold text-slate-900">
               ₱{product.price.toFixed(0)}
             </div>
-            <AddToCartButton product={product} className="h-11 px-6" />
+            <ProductDetailActions product={product} />
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
