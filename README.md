@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PharmaLink (React Native / Expo)
 
-## Getting Started
+Expo SDK 54 app using **Expo Router**, Firebase (Auth, Firestore, optional Realtime Database), and AsyncStorage for cart and local order history.
 
-First, run the development server:
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+On Windows: `copy .env.example .env`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Fill `EXPO_PUBLIC_*` with values from the Firebase Console. If you still have a `.env.local` from the old Next app, copy it to `.env` and rename every `NEXT_PUBLIC_` prefix to `EXPO_PUBLIC_`. Product thumbnails use **deterministic placeholder photos** when `EXPO_PUBLIC_WEB_ASSET_ORIGIN` is unset; set that variable to your CDN or static host if you serve real files at `/images/products/...`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Run
 
-## Learn More
+```bash
+npm run start
+npm run android
+npm run ios
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`firestore.rules` and `database.rules.json` in the repo root still apply to your Firebase project.
